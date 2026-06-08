@@ -1,0 +1,63 @@
+services:
+  # Service Laravel (Apache & PHP)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel-app
+    restart: always
+    ports:
+      - "8000:80"
+    volumes:
+      - "./laravel:/var/www/html"
+    networks:
+      - laravel-net
+
+  # Service MySQL
+  db:
+    image: mysql:8.0
+    container_name: laravel-db
+    restart: always
+    environment:
+      MYSQL_DATABASE: laravel_db
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    networks:
+      - laravel-net
+
+  # Service phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: laravel-pma
+    restart: always
+    ports:
+      - "8080:80"
+    environment:
+      - PMA_ARBITRARY=1
+      - PMA_HOST=db
+    networks:
+      - laravel-net
+
+  # === TAMBAHAN SERVICE BROKER MQTT ===
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    container_name: mosquitto_broker
+    restart: always
+    ports:
+      - "1883:1883" # Port default untuk komunikasi data ESP32 & Laravel
+    volumes:
+      # Biar data & log MQTT tidak hilang pas docker dimatikan
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    networks:
+      - laravel-net
+
+networks:
+  laravel-net:
+    driver: bridge
+
+# === TAMBAHAN DEFINISI VOLUMES UNTUK MQTT ===
+volumes:
+  mosquitto_data:
+  mosquitto_log:
